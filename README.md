@@ -43,4 +43,3 @@ python manage.py test
 - The patients are drawn at random, field by field. Real data has links between fields, so the shares above would change.
 - The page loads Vue from a public address. A closed environment must serve its own copy.
 
-Built with Claude Code as a coding assistant.

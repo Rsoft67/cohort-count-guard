@@ -1,0 +1,10 @@
+services:
+  db:
+    image: postgres:17
+    environment: {POSTGRES_DB: cohort, POSTGRES_USER: cohort, POSTGRES_PASSWORD: demo}
+    healthcheck: {test: ["CMD-SHELL", "pg_isready -U cohort"], interval: 2s, retries: 20}
+  web:
+    build: .
+    environment: {POSTGRES_HOST: db, POSTGRES_PASSWORD: demo}
+    ports: ["127.0.0.1:8000:8000"]
+    depends_on: {db: {condition: service_healthy}}

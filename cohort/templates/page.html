@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>How many patients?</title>
+<script src="https://unpkg.com/vue@3.5.13/dist/vue.global.prod.js"></script>
+<style>
+body{font:16px/1.5 system-ui;max-width:44rem;margin:2rem auto;padding:0 1rem;color:#1b2a33}
+fieldset{border:1px solid #c9d4da;border-radius:8px;margin:0 0 1rem}label{margin-right:1rem;white-space:nowrap}
+button{font:inherit;padding:.5rem 1.2rem;border:0;border-radius:8px;background:#12566b;color:#fff;cursor:pointer}
+output{display:block;margin-top:1.2rem;font-size:1.5rem}small{color:#5a6b74}
+</style></head><body>
+<h1>How many patients?</h1>
+<p>Choose the patients of your study. Nothing ticked in a box means everybody. <small>All patients are invented.</small></p>
+{{ values|json_script:"values" }}
+<div id="app"></div>
+{% verbatim %}
+<script type="text/x-template" id="view">
+  <form @submit.prevent="send">
+    <fieldset v-for="(options, field) in values" :key="field">
+      <legend>{{ field.replace('_', ' ') }}</legend>
+      <label v-for="o in options" :key="o"><input type="checkbox" :value="o" v-model="chosen[field]"> {{ o }}</label>
+    </fieldset>
+    <button :disabled="busy">Count</button>
+    <output aria-live="polite">
+      <template v-if="error">{{ error }}</template>
+      <template v-else-if="answer && answer.count !== null">About {{ answer.count }} patients <small>({{ answer.reason }})</small></template>
+      <template v-else-if="answer">No number: {{ answer.reason }}</template>
+    </output>
+  </form>
+</script>
+<script>
+const values = JSON.parse(document.getElementById('values').textContent)
+Vue.createApp({
+  template: '#view',
+  data: () => ({ values, chosen: Object.fromEntries(Object.keys(values).map(f => [f, []])), answer: null, error: '', busy: false }),
+  methods: {
+    async send() {
+      this.busy = true; this.error = ''; this.answer = null
+      const picked = Object.fromEntries(Object.entries(this.chosen).filter(([, v]) => v.length))
+      try {
+        const r = await fetch('/api/count/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(picked) })
+        if (!r.ok) throw new Error(r.status)
+        this.answer = await r.json()
+      } catch (e) { this.error = 'The question could not be sent (' + e.message + ').' }
+      this.busy = false
+    }
+  }
+}).mount('#app')
+</script>
+{% endverbatim %}
+</body></html>
